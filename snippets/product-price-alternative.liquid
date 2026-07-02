@@ -37,6 +37,13 @@
   if compare_at_price > price
     assign on_sale = true
   endif
+
+  assign show_free_shipping_note = false
+  if cart.currency.iso_code == 'EUR' and price >= 10000
+    assign show_free_shipping_note = true
+  elsif cart.currency.iso_code == 'CHF' and price >= 10000
+    assign show_free_shipping_note = true
+  endif
 -%}
 
 <div class="price price--alt
@@ -88,7 +95,9 @@
     </span>
   {%- endif -%}
 
-  <span class="price__shipping-note">inkl. <strong>GRATIS</strong> Versand</span>
+  {%- if show_free_shipping_note -%}
+    <span class="price__shipping-note">inkl. <strong>GRATIS</strong> Versand</span>
+  {%- endif -%}
 
   {%- unless hide_unit_price -%}
     {%- assign product_variant = product.selected_or_first_available_variant -%}
