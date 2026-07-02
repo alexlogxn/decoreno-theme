@@ -1,0 +1,94 @@
+{%- if settings.enable_search -%}
+  {%- if request.page_type != 'search' -%}
+    <script src="{{ 'search.js' | asset_url }}" defer></script>
+  {%- endif -%}
+  
+  <search-drawer id="SearchDrawer" class="search-drawer drawer drawer--end z-35 fixed bottom-0 left-0 h-full w-full pointer-events-none"
+    role="dialog"
+    aria-modal="true"
+    aria-label="{{ 'general.search.title' | t | escape }}"
+    shopify-design-mode
+    hidden
+  >
+    <overlay-element class="overlay fixed-modal invisible opacity-0 fixed bottom-0 left-0 w-full h-screen pointer-events-none" aria-controls="SearchDrawer" aria-expanded="false"></overlay-element>
+    
+    <div class="drawer__inner z-10 absolute top-0 flex flex-col w-full h-full overflow-hidden">
+      <gesture-element class="drawer__header flex justify-between opacity-0 invisible relative border-b pb-4 px-6">
+        <div class="flex flex-col">
+          <span class="drawer__title heading lg:text-3xl text-2xl leading-none tracking-tight">{{ 'general.search.title' | t | escape }}</span>
+          <p class="text-sm opacity-70 mt-2">{{ 'general.search.search_propmt' | t | default: 'What are you looking for?' }}</p>
+        </div>
+
+        <button class="button button--secondary button--close drawer__close flex items-center justify-center" type="button" is="hover-button" aria-controls="SearchDrawer" aria-expanded="false" aria-label="{{ 'general.accessibility.close' | t | escape }}">
+          <span class="btn-fill" data-fill></span>
+          <span class="btn-text">
+            {%- render 'icon', icon: 'close', size: 'sm' -%}
+          </span>
+        </button>
+      </gesture-element>
+
+      <div class="drawer__content opacity-0 invisible flex flex-col h-full grow shrink">
+        <div class="drawer__scrollable relative flex flex-col grow shrink">
+          {%- render 'predictive-search', section_id: section.id, context: 'drawer' -%}
+        </div>
+      </div>
+    </div>
+  </search-drawer>
+
+  <style>
+    /* Pulls the Search Icon away from the Logo and closer to the Cart */
+    [aria-controls="SearchDrawer"] {
+      margin-left: 28px !important;  /* Increases gap from DECORENO logo */
+      margin-right: -8px !important; /* Pulls it closer to the Bag icon */
+      display: inline-flex;
+      align-items: center;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+
+    /* CRO Fix: Visual contrast */
+    [aria-controls="SearchDrawer"] svg {
+      width: 18px; /* Slightly smaller to ensure it doesn't look like an 'O' */
+      height: 18px;
+      opacity: 0.85;
+    }
+
+    /* Hover effect to show interactivity without disrupting the logo */
+    [aria-controls="SearchDrawer"]:hover svg {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+  </style>
+
+  <script>
+    // CRO: Auto-focus search input for faster user journey
+    document.addEventListener('DOMContentLoaded', () => {
+      const searchTrigger = document.querySelector('[aria-controls="SearchDrawer"]');
+      if (searchTrigger) {
+        searchTrigger.addEventListener('click', () => {
+          setTimeout(() => {
+            const input = document.querySelector('#SearchDrawer input[type="search"]');
+            if (input) input.focus();
+          }, 400);
+        });
+      }
+    });
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.search-drawer.name",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:sections.search-drawer.settings.paragraph.content"
+    }
+  ],
+  "enabled_on": {
+    "groups": [
+      "custom.overlay"
+    ]
+  }
+}
+{% endschema %}

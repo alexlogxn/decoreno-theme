@@ -1,0 +1,302 @@
+{%- capture direction -%}{% render 'direction' %}{%- endcapture -%}
+<!doctype html>
+<html class="no-js{% if request.design_mode %} shopify-design-mode{% endif %}" lang="{{ request.locale.iso_code }}" dir="{{ direction }}">
+  <head>
+	<!-- Added by AVADA SEO Suite -->
+	{% include 'avada-seo' %}
+	<!-- /Added by AVADA SEO Suite -->
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="{{ settings.color_button_background }}">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="preconnect" href="https://cdn.shopify.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
+    {% # theme-check-disable RemoteAsset %}
+    <link rel="dns-prefetch" href="https://ajax.googleapis.com">
+    <link rel="dns-prefetch" href="https://maps.googleapis.com">
+    <link rel="dns-prefetch" href="https://maps.gstatic.com">
+    {% # theme-check-enable RemoteAsset %}
+
+    {%- if settings.favicon != blank -%}
+      <link rel="shortcut icon" href="{{ settings.favicon | image_url: width: 32, height: 32 }}" type="image/png" />
+    {%- endif -%}
+
+    <title>
+      {{- page_title -}}
+      {%- if current_tags -%}
+        {%- assign meta_tags = current_tags | join: ', ' %} &ndash; {{ 'general.meta.tags' | t: tags: meta_tags -}}
+      {%- endif -%}
+      {%- if current_page != 1 %} &ndash; {{ 'general.meta.page' | t: page: current_page }}{% endif -%}
+      {%- if request.page_type == 'password' -%}
+        {{- shop.name -}}
+      {%- else -%}
+        {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
+      {%- endif -%}
+    </title>
+
+    {%- if page_description -%}
+      <meta name="description" content="{{ page_description | escape }}">
+    {%- endif -%}
+
+    {%- liquid
+      render 'social-meta-tags'
+      
+      render 'css-variables'
+      echo 'theme.css' | asset_url | stylesheet_tag: preload: true
+
+      if direction == 'rtl'
+        echo 'rtl.css' | asset_url | stylesheet_tag: preload: true
+      endif
+    -%}
+
+    <link rel="stylesheet" href="{{ 'apps.css' | asset_url }}" media="print" fetchpriority="low" onload="this.media='all'">
+
+    {{ content_for_header }}
+
+    <script src="{{ 'vendor.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'theme.js' | asset_url }}" defer="defer"></script>
+
+    {%- if settings.enable_tab_attention -%}
+      <script src="{{ 'tab-attention.js' | asset_url }}" defer="defer"></script>
+    {%- endif -%}
+
+    {%- if request.page_type contains 'customers/' -%}
+      <script src="{{ 'shopify_common.js' | shopify_asset_url }}" defer="defer"></script>
+    {%- endif -%}
+
+    {%- render 'js-variables' -%}
+  </head>
+
+  <body class="template-{{ template | replace: '.', ' ' | truncatewords: 1, '' | handle }}{% if request.path == '/challenge' %} template-challange{% endif %}" data-rounded-button="{{ settings.rounded_button }}" data-rounded-input="{{ settings.rounded_input }}" data-rounded-block="{{ settings.rounded_block }}" data-rounded-card="{{ settings.rounded_card }}" data-button-hover="{{ settings.buttons_hover }}"{% if settings.enable_page_transition %} data-page-transition{% endif %}{% if settings.enable_lazy_image %} data-lazy-image{% endif %} data-title-animation data-page-rendering>
+    <a class="sr-only skip-link" href="#MainContent">{{ 'general.accessibility.skip_to_content' | t }}</a>
+
+    {%- liquid
+      if settings.enable_page_transition
+        render 'loading-bar'
+      endif
+      
+      render 'mouse-cursor'
+
+      sections 'header-group'
+      sections 'overlay-group'
+    -%}
+
+    <div class="page-container" id="PageContainer">
+      <main class="main-content relative" id="MainContent" role="main">
+        {{ content_for_layout }}
+      </main>
+
+      <footer class="footer-group block w-full" is="footer-group">
+        {%- sections 'footer-group' -%}
+      </footer>
+    </div>
+
+    <ul hidden>
+      <li id="a11y-refresh-page-message">{{ 'general.accessibility.refresh_page' | t }}</li>
+      <li id="a11y-new-window-message">{{ 'general.accessibility.link_messages.new_window' | t }}</li>
+    </ul>
+
+    {%- if request.design_mode == false and settings.preload_links -%}
+      <script src="{{ 'instant-page.js' | asset_url }}" type="module" fetchpriority="low" defer="defer"></script>
+    {%- endif -%}
+
+    <script>
+    (function () {
+      var blockedCountries = ['DE', 'AT', 'CH', 'ID'];
+
+      var addressRegexes = [
+        /Adresse:\s*Wagnerlaan\s*38\s*1411JE\s*Naarden\s*,?\s*Niederlande/gi,
+        /Adresse:\s*1411JE\s*Naarden\s*,?\s*Niederlande/gi,
+        /Wagnerlaan\s*38\s*1411JE\s*Naarden\s*,?\s*Niederlande/gi,
+        /1411JE\s*Naarden\s*,?\s*Niederlande/gi,
+        /Wagnerlaan\s*38/gi
+      ];
+
+      function normalizeText(text) {
+        return (text || '')
+          .replace(/\s+/g, ' ')
+          .replace(/\u00a0/g, ' ')
+          .trim()
+          .toLowerCase();
+      }
+
+      function isAddressOnlyText(text) {
+        var t = normalizeText(text);
+
+        return (
+          t === 'adresse:' ||
+          t === 'adresse' ||
+          t === 'adresse: ' ||
+          t === 'adresse :' ||
+          t === 'adresse : ' ||
+          t === '1411je naarden, niederlande' ||
+          t === '1411je naarden niederlande' ||
+          t === 'wagnerlaan 38' ||
+          t === 'wagnerlaan 38 1411je naarden niederlande' ||
+          t === 'wagnerlaan 38 1411je naarden, niederlande'
+        );
+      }
+
+      function textContainsAddress(text) {
+        var t = normalizeText(text);
+
+        return (
+          t.indexOf('wagnerlaan 38') !== -1 ||
+          t.indexOf('1411je naarden') !== -1 ||
+          (
+            t.indexOf('adresse') !== -1 &&
+            t.indexOf('naarden') !== -1 &&
+            t.indexOf('niederlande') !== -1
+          )
+        );
+      }
+
+      function cleanTextNodes() {
+        var walker = document.createTreeWalker(
+          document.body,
+          NodeFilter.SHOW_TEXT,
+          {
+            acceptNode: function (node) {
+              if (!node || !node.parentNode) return NodeFilter.FILTER_REJECT;
+
+              var tag = node.parentNode.nodeName;
+
+              if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') {
+                return NodeFilter.FILTER_REJECT;
+              }
+
+              return NodeFilter.FILTER_ACCEPT;
+            }
+          }
+        );
+
+        var nodes = [];
+        var node;
+
+        while ((node = walker.nextNode())) {
+          nodes.push(node);
+        }
+
+        nodes.forEach(function (textNode) {
+          var oldText = textNode.nodeValue || '';
+          var newText = oldText;
+
+          addressRegexes.forEach(function (regex) {
+            newText = newText.replace(regex, '');
+          });
+
+          if (isAddressOnlyText(newText)) {
+            newText = '';
+          }
+
+          if (newText !== oldText) {
+            textNode.nodeValue = newText.replace(/\s{2,}/g, ' ').trim();
+          }
+        });
+      }
+
+      function hideAddressBlocks() {
+        var selectors = 'p, li, span, address, td, th, strong, b';
+
+        document.querySelectorAll(selectors).forEach(function (el) {
+          if (!el) return;
+
+          var text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+
+          if (isAddressOnlyText(text)) {
+            el.style.display = 'none';
+          }
+        });
+
+        document.querySelectorAll('p, li, address, td, th').forEach(function (el) {
+          if (!el) return;
+
+          var text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+
+          if (textContainsAddress(text)) {
+            el.style.display = 'none';
+          }
+        });
+      }
+
+      function hideAddress() {
+        cleanTextNodes();
+        hideAddressBlocks();
+      }
+
+      function runHide(countryCode) {
+        countryCode = (countryCode || '').toUpperCase();
+
+        if (!blockedCountries.includes(countryCode)) return;
+
+        hideAddress();
+
+        setTimeout(hideAddress, 300);
+        setTimeout(hideAddress, 800);
+        setTimeout(hideAddress, 1500);
+        setTimeout(hideAddress, 3000);
+
+        var observer = new MutationObserver(function () {
+          hideAddress();
+        });
+
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+          characterData: true
+        });
+      }
+
+      function getCountryFromShopify() {
+        var countryCode = '';
+
+        try {
+          if (
+            window.Shopify &&
+            window.Shopify.customerPrivacy &&
+            typeof window.Shopify.customerPrivacy.getRegion === 'function'
+          ) {
+            var region = window.Shopify.customerPrivacy.getRegion() || '';
+            countryCode = region.slice(0, 2).toUpperCase();
+          }
+        } catch (e) {}
+
+        if (!countryCode && window.Shopify && window.Shopify.country) {
+          countryCode = String(window.Shopify.country).toUpperCase();
+        }
+
+        return countryCode;
+      }
+
+      function initGeoHide() {
+        if (window.location.search.indexOf('test_hide_address=1') !== -1) {
+          hideAddress();
+          setTimeout(hideAddress, 300);
+          setTimeout(hideAddress, 800);
+          setTimeout(hideAddress, 1500);
+          setTimeout(hideAddress, 3000);
+          return;
+        }
+
+        if (window.Shopify && typeof window.Shopify.loadFeatures === 'function') {
+          window.Shopify.loadFeatures(
+            [{ name: 'consent-tracking-api', version: '0.1' }],
+            function () {
+              runHide(getCountryFromShopify());
+            }
+          );
+        } else {
+          runHide(getCountryFromShopify());
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGeoHide);
+      } else {
+        initGeoHide();
+      }
+    })();
+    </script>
+  </body>
+</html>

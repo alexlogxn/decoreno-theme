@@ -1,0 +1,554 @@
+
+<style>
+  #shopify-section-{{ section.id }} {
+    --section-padding-top: {{ section.settings.padding_top }}px;
+    --section-padding-bottom: {{ section.settings.padding_bottom }}px;
+    {%- render 'section-variables', section: section -%}
+  }
+</style>
+
+{%- comment -%}
+  Assign benefits source: metafield > description extraction
+{%- endcomment -%}
+{%- if product.metafields.custom.product_benefits != blank -%}
+  {%- assign from_metafield = true -%}
+{%- else -%}
+  {%- assign from_metafield = false -%}
+{%- endif -%}
+
+{%- comment -%}
+  Check for custom specs (spec_1_label/value through spec_10_label/value)
+{%- endcomment -%}
+{%- assign has_custom_specs = false -%}
+{%- for i in (1..10) -%}
+  {%- assign label_key = 'spec_' | append: i | append: '_label' -%}
+  {%- assign value_key = 'spec_' | append: i | append: '_value' -%}
+  {%- if product.metafields.custom[label_key] != blank and product.metafields.custom[value_key] != blank -%}
+    {%- assign has_custom_specs = true -%}
+    {%- break -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{%- comment -%}
+  Helper: check if direct custom metafields have real values (not blank, not "0", not empty)
+{%- endcomment -%}
+{%- assign voltage_val = product.metafields.custom.voltage | strip -%}
+{%- assign power_source_val = product.metafields.custom.power_source | strip -%}
+{%- assign material_val = product.metafields.custom.material | strip -%}
+{%- assign size_val = product.metafields.custom.size | strip -%}
+
+{%- assign has_voltage = false -%}
+{%- if voltage_val != blank and voltage_val != '0' and voltage_val != '' -%}
+  {%- assign has_voltage = true -%}
+{%- endif -%}
+
+{%- assign has_power_source = false -%}
+{%- if power_source_val != blank and power_source_val != '0' and power_source_val != '' -%}
+  {%- assign has_power_source = true -%}
+{%- endif -%}
+
+{%- assign has_material = false -%}
+{%- if material_val != blank and material_val != '0' and material_val != '' -%}
+  {%- assign has_material = true -%}
+{%- endif -%}
+
+{%- assign has_size = false -%}
+{%- if size_val != blank and size_val != '0' and size_val != '' -%}
+  {%- assign has_size = true -%}
+{%- endif -%}
+
+{%- assign has_direct_custom = false -%}
+{%- if has_voltage or has_power_source or has_material or has_size -%}
+  {%- assign has_direct_custom = true -%}
+{%- endif -%}
+
+{%- comment -%}
+  Build category specs from product.metafields.shopify
+{%- endcomment -%}
+{%- assign cat_spec_keys = 'color-pattern,material,bulb-size,light-temperature,mounting-type,shape' | split: ',' -%}
+{%- assign cat_spec_labels = 'Farbe,Material,Lampengröße,Lichttemperatur,Montageart,Form' | split: ',' -%}
+
+{%- assign has_category_specs = false -%}
+{%- for key in cat_spec_keys -%}
+  {%- assign mf = product.metafields.shopify[key] -%}
+  {%- if mf != blank -%}
+    {%- assign has_category_specs = true -%}
+    {%- break -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{%- assign has_specs = false -%}
+{%- if has_custom_specs or has_category_specs or has_direct_custom -%}
+  {%- assign has_specs = true -%}
+{%- endif -%}
+
+{%- comment -%}
+  Extract first <p> from description as fallback
+{%- endcomment -%}
+{%- unless has_specs -%}
+  {%- assign p_split = product.description | split: '</p>' -%}
+  {%- assign first_p_text = '' -%}
+  {%- for segment in p_split -%}
+    {%- if segment contains '<p' -%}
+      {%- assign after_p_tag = segment | split: '<p' | last -%}
+      {%- assign after_open = after_p_tag | split: '>' -%}
+      {%- assign inner_text = '' -%}
+      {%- for part in after_open -%}
+        {%- if forloop.first -%}{%- continue -%}{%- endif -%}
+        {%- if part contains '<' -%}
+          {%- assign clean = part | split: '<' | first -%}
+          {%- assign inner_text = inner_text | append: clean -%}
+        {%- else -%}
+          {%- assign inner_text = inner_text | append: part -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- assign inner_text = inner_text | strip -%}
+      {%- if inner_text != blank and inner_text.size > 50 -%}
+        {%- assign first_p_text = inner_text -%}
+        {%- break -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endunless -%}
+
+<div class="section section--padding{% if section.settings.divider %} section--divider{% endif %}{% if section.settings.rounded %} section--rounded relative{% endif %}">
+  <div class="page-width{% if section.settings.full_width %} page-width--full{% endif %} relative overflow-hidden md:overflow-visible">
+
+    <div class="ai-product-container">
+      <div class="ai-product-left">
+        <h2 class="ai-product-subtitle">Über dieses Produkt</h2>
+        <ul class="ai-product-bullets">
+          
+          {%- if from_metafield -%}
+            {%- for item in product.metafields.custom.product_benefits.value -%}
+            <li class="ai-product-bullet">
+              <svg class="ai-product-icon" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path></svg>
+              <span>{{ item }}</span>
+            </li>
+            {%- endfor -%}
+          {%- else -%}
+            {%- assign strong_parts = product.description | split: '<strong' -%}
+            {%- for part in strong_parts -%}
+              {%- if part contains '</strong>' -%}
+                {%- assign inner = part | split: '</strong>' | first -%}
+                {%- assign inner_bits = inner | split: '>' -%}
+                {%- assign val = inner_bits | last | strip | remove: ' –' | remove: '–' | remove: ' -' | remove: '- ' | strip -%}
+                {%- if val != blank and val.size > 3 -%}
+            <li class="ai-product-bullet">
+              <svg class="ai-product-icon" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path></svg>
+              <span class="ai-caps-fix">{{ val }}</span>
+            </li>
+                {%- endif -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+
+          <li class="ai-product-bullet">
+            <svg class="ai-product-icon" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path></svg>
+            <span>Einfache Installation + 2 Jahre Garantie</span>
+          </li>
+          
+        </ul>
+
+        <div class="ai-product-image-wrapper">
+          {%- liquid
+            assign metafield_img = product.metafields.custom.product_info_image
+          -%}
+
+          {% if metafield_img != blank %}
+            {{ metafield_img | image_url: width: 1000 | image_tag: class: 'ai-product-info-img', loading: 'lazy', alt: metafield_img.alt | escape }}
+          {% else %}
+            {%- comment -%}
+              Render all PNG candidates + 2nd image as fallback. 
+              JS will check transparency and pick the right one.
+            {%- endcomment -%}
+            <div class="ai-img-candidates" style="position:relative;">
+              {%- for media in product.media -%}
+                {%- if media.media_type == 'image' -%}
+                  {%- assign src_check = media | image_url: width: 100 -%}
+                  {%- if src_check contains '.png' -%}
+                    <img src="{{ media | image_url: width: 1000 }}" class="ai-product-info-img ai-png-candidate" loading="lazy" alt="{{ media.alt | escape }}" style="display:none;">
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor -%}
+              {%- comment -%} Fallback: 2nd media item {%- endcomment -%}
+              {%- if product.media.size > 1 and product.media[1].media_type == 'image' -%}
+                <img src="{{ product.media[1] | image_url: width: 1000 }}" class="ai-product-info-img ai-fallback-img" loading="lazy" alt="{{ product.media[1].alt | escape }}" style="display:none;">
+              {%- elsif product.featured_media != blank -%}
+                <img src="{{ product.featured_media | image_url: width: 1000 }}" class="ai-product-info-img ai-fallback-img" loading="lazy" alt="{{ product.featured_media.alt | escape }}" style="display:none;">
+              {%- endif -%}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="ai-product-right">
+        {%- if has_specs -%}
+          <h2 class="ai-product-subtitle">Produktspezifikationen</h2>
+          <div class="ai-spec-table">
+            
+            {%- comment -%} Direct custom metafields first {%- endcomment -%}
+            {%- if has_voltage -%}
+              <div class="ai-spec-row">
+                <span class="ai-spec-label">Spannung</span>
+                <span class="ai-spec-value">{{ voltage_val }}</span>
+              </div>
+            {%- endif -%}
+
+            {%- if has_power_source -%}
+              <div class="ai-spec-row">
+                <span class="ai-spec-label">Stromquelle</span>
+                <span class="ai-spec-value">{{ power_source_val }}</span>
+              </div>
+            {%- endif -%}
+
+            {%- if has_size -%}
+              <div class="ai-spec-row">
+                <span class="ai-spec-label">Größe</span>
+                <span class="ai-spec-value">{{ size_val }}</span>
+              </div>
+            {%- endif -%}
+
+            {%- comment -%} Custom material (only if shopify.material is empty to avoid duplicates) {%- endcomment -%}
+            {%- if has_material and product.metafields.shopify.material == blank -%}
+              <div class="ai-spec-row">
+                <span class="ai-spec-label">Material</span>
+                <span class="ai-spec-value">{{ material_val }}</span>
+              </div>
+            {%- endif -%}
+
+            {%- comment -%} Category specs from shopify metafields {%- endcomment -%}
+            {%- if has_category_specs -%}
+              {%- for key in cat_spec_keys -%}
+                {%- assign mf = product.metafields.shopify[key] -%}
+                {%- if mf != blank -%}
+                  {%- assign spec_label = cat_spec_labels[forloop.index0] -%}
+                  <div class="ai-spec-row">
+                    <span class="ai-spec-label">{{ spec_label }}</span>
+                    <span class="ai-spec-value">
+                      {%- for item in mf.value -%}
+                        {%- if item.label -%}
+                          {{ item.label }}{% unless forloop.last %}, {% endunless %}
+                        {%- else -%}
+                          {{ item }}{% unless forloop.last %}, {% endunless %}
+                        {%- endif -%}
+                      {%- endfor -%}
+                    </span>
+                  </div>
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endif -%}
+
+            {%- comment -%} Custom spec pairs (spec_1_label/value etc) {%- endcomment -%}
+            {%- if has_custom_specs -%}
+              {% for i in (1..10) %}
+                {% assign label_key = 'spec_' | append: i | append: '_label' %}
+                {% assign value_key = 'spec_' | append: i | append: '_value' %}
+                {% assign label = product.metafields.custom[label_key] %}
+                {% assign value = product.metafields.custom[value_key] %}
+                {% if label != blank and value != blank %}
+                  <div class="ai-spec-row">
+                    <span class="ai-spec-label">{{ label }}</span>
+                    <span class="ai-spec-value">{{ value }}</span>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            {%- endif -%}
+
+            {%- assign cert = product.metafields.custom.certificates -%}
+            {%- if cert != blank -%}
+            <div class="ai-spec-row">
+              <span class="ai-spec-label">Zertifizierungen</span>
+              <span class="ai-spec-value">{{ cert.value | join: ' / ' }}</span>
+            </div>
+            {%- endif -%}
+          </div>
+
+        {%- else -%}
+          <h2 class="ai-product-subtitle">Produktbeschreibung</h2>
+          <div class="ai-description-text">
+            {%- if first_p_text != blank -%}
+              <p>{{ first_p_text }}</p>
+            {%- else -%}
+              <p>{{ product.description | strip_html | truncate: 500 }}</p>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function() {
+  /* --- Caps fix --- */
+  var abbr = ['LED', 'USB', 'UV', 'RGB', 'DHL', 'WLAN', 'WiFi', 'IP', 'DC', 'AC', 'LCD', 'HD', 'HDMI'];
+  var lower = ['mit', 'und', 'oder', 'für', 'auf', 'in', 'an', 'von', 'zu', 'aus', 'bei', 'nach', 'über', 'unter', 'durch', 'ohne', 'bis', 'um'];
+  function fixPart(part, isFirst) {
+    var up = part.toUpperCase();
+    if (abbr.indexOf(up) !== -1) return up;
+    var low = part.toLowerCase();
+    if (!isFirst && lower.indexOf(low) !== -1) return low;
+    return low.charAt(0).toUpperCase() + low.slice(1);
+  }
+  document.querySelectorAll('.ai-caps-fix').forEach(function(el) {
+    var text = el.textContent.trim();
+    if (text !== text.toUpperCase()) return;
+    var words = text.split(' ');
+    var result = words.map(function(word, i) {
+      if (word.indexOf('-') !== -1) {
+        return word.split('-').map(function(p, j) {
+          return fixPart(p, i === 0 && j === 0);
+        }).join('-');
+      }
+      return fixPart(word, i === 0);
+    });
+    el.textContent = result.join(' ');
+  });
+
+  /* --- Transparent PNG detection for product info image --- */
+  var section = document.getElementById('shopify-section-{{ section.id }}');
+  if (!section) return;
+  var container = section.querySelector('.ai-img-candidates');
+  if (!container) return;
+
+  var candidates = container.querySelectorAll('.ai-png-candidate');
+  var fallback = container.querySelector('.ai-fallback-img');
+
+  if (candidates.length === 0) {
+    if (fallback) fallback.style.display = 'block';
+    return;
+  }
+
+  var found = false;
+  var checked = 0;
+
+  function checkTransparency(img, cb) {
+    var testImg = new Image();
+    testImg.crossOrigin = 'anonymous';
+    testImg.onload = function() {
+      var c = document.createElement('canvas');
+      var sz = 50;
+      c.width = sz; c.height = sz;
+      var ctx = c.getContext('2d');
+      ctx.drawImage(testImg, 0, 0, sz, sz);
+      try {
+        var data = ctx.getImageData(0, 0, sz, sz).data;
+        var transparent = 0;
+        for (var i = 3; i < data.length; i += 4) {
+          if (data[i] < 240) transparent++;
+        }
+        cb(transparent > (sz * sz * 0.05));
+      } catch(e) { cb(false); }
+    };
+    testImg.onerror = function() { cb(false); };
+    testImg.src = img.src.split('?')[0] + '?width=50';
+  }
+
+  /* Check candidates sequentially (first to last) */
+  function checkNext(index) {
+    if (found || index >= candidates.length) {
+      if (!found && fallback) fallback.style.display = 'block';
+      /* Remove all unused candidates */
+      candidates.forEach(function(c) { if (c.style.display === 'none') c.remove(); });
+      return;
+    }
+    checkTransparency(candidates[index], function(isTransparent) {
+      if (isTransparent && !found) {
+        found = true;
+        candidates[index].style.display = 'block';
+        /* Remove all other candidates */
+        candidates.forEach(function(c, ci) { if (ci !== index) c.remove(); });
+        if (fallback) fallback.remove();
+      } else {
+        candidates[index].remove();
+        checkNext(index + 1);
+      }
+    });
+  }
+
+  checkNext(0);
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Universal Product Info",
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:sections.global.settings.header__colors.content",
+      "info": "t:sections.global.settings.header__colors.info"
+    },
+    {
+      "type": "color",
+      "id": "color_text",
+      "label": "t:sections.global.settings.color_text.label"
+    },
+    {
+      "type": "color",
+      "id": "color_background",
+      "label": "t:sections.global.settings.color_background.label"
+    },
+    {
+      "type": "color_background",
+      "id": "gradient_background",
+      "label": "t:sections.global.settings.gradient_background.label"
+    },
+    {
+      "type": "header",
+      "content": "t:sections.global.settings.header__section.content"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.global.settings.padding_top.label",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "label": "t:sections.global.settings.padding_bottom.label",
+      "default": 72
+    },
+    {
+      "type": "checkbox",
+      "id": "divider",
+      "label": "t:sections.global.settings.divider.label",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "full_width",
+      "label": "t:sections.global.settings.full_width.label",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "rounded",
+      "default": false,
+      "label": "t:sections.global.settings.rounded.label"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Universal Product Info"
+    }
+  ]
+}
+{% endschema %}
+
+{% style %}
+  #shopify-section-{{ section.id }} .ai-product-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(var(--sp-10), 4.73vw, var(--sp-23));
+    align-items: flex-start;
+  }
+
+  #shopify-section-{{ section.id }} .ai-product-left,
+  #shopify-section-{{ section.id }} .ai-product-right {
+    flex: 1;
+    min-width: 320px;
+  }
+
+  #shopify-section-{{ section.id }} .ai-product-subtitle {
+    font-size: 1.3rem;
+    margin-bottom: 24px;
+    border-bottom: 1px solid rgb(var(--color-border));
+    padding-bottom: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: rgb(var(--color-foreground));
+  }
+
+  #shopify-section-{{ section.id }} .ai-product-bullets {
+    list-style: none;
+    padding: 0;
+    margin-bottom: 30px;
+  }
+
+  #shopify-section-{{ section.id }} .ai-product-bullet {
+    display: flex;
+    align-items: center;
+    margin-bottom: 14px;
+    font-size: 0.9rem;
+    color: rgb(var(--color-foreground));
+    font-weight: 400;
+  }
+
+  #shopify-section-{{ section.id }} .ai-product-icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 12px;
+    fill: #10b981;
+    flex-shrink: 0;
+  }
+
+  #shopify-section-{{ section.id }} .ai-product-image-wrapper {
+    margin-top: 20px;
+  }
+
+  #shopify-section-{{ section.id }} .ai-product-info-img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--card-radius);
+    display: block;
+  }
+
+  #shopify-section-{{ section.id }} .ai-spec-table {
+    width: 100%;
+  }
+
+  #shopify-section-{{ section.id }} .ai-spec-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid rgb(var(--color-border));
+    align-items: center;
+  }
+
+  #shopify-section-{{ section.id }} .ai-spec-row:last-child {
+    border-bottom: none;
+  }
+
+  #shopify-section-{{ section.id }} .ai-spec-label {
+    font-weight: 500;
+    color: rgb(var(--color-foreground) / 0.6);
+    font-size: 0.85rem;
+  }
+
+  #shopify-section-{{ section.id }} .ai-spec-value {
+    text-align: right;
+    color: rgb(var(--color-foreground));
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  #shopify-section-{{ section.id }} .ai-description-text {
+    font-size: 0.9rem;
+    color: rgb(var(--color-foreground) / 0.6);
+    line-height: 1.7;
+  }
+
+  #shopify-section-{{ section.id }} .ai-description-text p {
+    margin: 0;
+  }
+
+  @media (max-width: 768px) {
+    #shopify-section-{{ section.id }} .ai-product-left,
+    #shopify-section-{{ section.id }} .ai-product-right {
+      min-width: 100%;
+    }
+  }
+{% endstyle %}
+```
